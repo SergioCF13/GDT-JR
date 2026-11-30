@@ -403,6 +403,72 @@ class ServiciosFinancierosTest extends TestCase
             ->assertSee('Sueldos por pagar');
     }
 
+    public function test_dashboard_shows_clients_ranked_by_confirmed_payments_and_remaining_debt(): void
+    {
+        $user = User::factory()->create(['role' => User::ROLE_ADMINISTRATOR]);
+        $machinery = Maquinaria::query()->create(['name' => 'Maquinaria ranking', 'type' => 'Tractor']);
+        $createService = function (string $clientName, string $total) use ($machinery): Servicio {
+            $client = Cliente::query()->create(['name' => $clientName]);
+
+            return Servicio::query()->create([
+                'service_number' => 'SRV-RANK-'.str_pad((string) Servicio::query()->count() + 1, 4, '0', STR_PAD_LEFT),
+                'cliente_id' => $client->id,
+                'maquinaria_id' => $machinery->id,
+                'work_date' => now()->toDateString(),
+                'service_type' => 'Trabajo',
+                'quantity' => '1.000',
+                'unit' => 'hora',
+                'unit_price' => $total,
+                'total_amount' => $total,
+                'status' => 'pendiente',
+            ]);
+        };
+        $recordPayment = function (Servicio $service, string $amount, bool $voided = false) use ($user): void {
+            $cobro = $service->cobros()->create([
+                'payment_date' => now()->toDateString(),
+                'amount' => $amount,
+                'payment_method' => 'efectivo',
+                'created_by' => $user->id,
+            ]);
+            $cobro->movimiento()->create([
+                'direction' => 'ingreso',
+                'amount' => $amount,
+                'movement_date' => now()->toDateString(),
+                'category' => 'Cobro de servicio',
+                'description' => 'Pago de prueba',
+                'payment_method' => 'efectivo',
+                'voided_at' => $voided ? now() : null,
+                'created_by' => $user->id,
+            ]);
+        };
+
+        $topPayer = $createService('Pagador principal', '500.00');
+        $recordPayment($topPayer, '250.00');
+        $recordPayment($topPayer, '100.00', true);
+        $secondPayer = $createService('Pagador secundario', '300.00');
+        $recordPayment($secondPayer, '220.00');
+        $createService('Cliente deuda mayor', '800.00');
+        $secondHighestDebt = $createService('Cliente deuda secundaria', '700.00');
+        $recordPayment($secondHighestDebt, '100.00');
+        $paidOff = $createService('Cliente solvente', '100.00');
+        $recordPayment($paidOff, '100.00');
+
+        $this->actingAs($user)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Clientes que más pagaron',
+                'Pagador principal',
+                'Bs 250,00',
+                'Pagador secundario',
+                'Bs 220,00',
+                'Clientes con mayor deuda',
+                'Cliente deuda mayor',
+                'Bs 800,00',
+                'Cliente deuda secundaria',
+                'Bs 600,00',
+            ]);
+    }
+
     public function test_administrator_can_edit_a_service_without_changing_its_collections(): void
     {
         $admin = User::factory()->create(['role' => User::ROLE_ADMINISTRATOR]);

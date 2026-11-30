@@ -174,6 +174,37 @@
                 </div>
             </div>
         </div>
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header"><h2 class="card-title fs-5 mb-0">Resumen de clientes</h2></div>
+                <div class="card-body">
+                    <div class="row g-4">
+                        <div class="col-12 col-lg-6">
+                            <h3 class="fs-6">Clientes que más pagaron</h3>
+                            @forelse ($topPayingClients as $client)
+                                <div class="d-flex justify-content-between gap-3 border-bottom py-2">
+                                    <span>{{ $client->name }}</span>
+                                    <strong class="text-nowrap">{{ $currency }} {{ number_format((float) $client->total_paid, 2, ',', '.') }}</strong>
+                                </div>
+                            @empty
+                                <p class="text-body-secondary mb-0">Todavía no hay pagos registrados.</p>
+                            @endforelse
+                        </div>
+                        <div class="col-12 col-lg-6">
+                            <h3 class="fs-6">Clientes con mayor deuda</h3>
+                            @forelse ($clientsWithDebt as $client)
+                                <div class="d-flex justify-content-between gap-3 border-bottom py-2">
+                                    <span>{{ $client->name }}</span>
+                                    <strong class="text-nowrap">{{ $currency }} {{ number_format((float) $client->total_due, 2, ',', '.') }}</strong>
+                                </div>
+                            @empty
+                                <p class="text-body-secondary mb-0">No hay clientes con deuda pendiente.</p>
+                            @endforelse
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
         <div class="col-12 col-xl-8">
             <div class="card">
                 <div class="card-header"><h2 class="card-title fs-5 mb-0">Flujo financiero real</h2></div>

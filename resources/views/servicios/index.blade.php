@@ -49,9 +49,9 @@
                                         <a class="btn btn-sm btn-outline-secondary" href="{{ route('cobros.pdf', ['cobro' => $cobro, 'inline' => 1]) }}" target="_blank" rel="noopener">
                                             <i class="bi bi-eye me-1"></i> Ver comprobante
                                         </a>
-                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('cobros.pdf', $cobro) }}">
+                                        <!-- <a class="btn btn-sm btn-outline-primary" href="{{ route('cobros.pdf', $cobro) }}">
                                             <i class="bi bi-printer me-1"></i> Imprimir / descargar
-                                        </a>
+                                        </a> -->
                                         @if ($cobro->recibo_cobro_id)
                                             <a class="btn btn-sm btn-outline-secondary" href="{{ route('cobros-clientes.pdf', ['recibo' => $cobro->recibo_cobro_id, 'inline' => 1]) }}" target="_blank" rel="noopener">
                                                 <i class="bi bi-eye me-1"></i> Ver recibo agrupado
@@ -110,7 +110,7 @@
                             @if (auth()->user()->isAdministrator())
                                 <td>
                                     <div class="d-flex flex-wrap gap-1">
-                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('servicios.edit', $servicio) }}">Editar</a>
+                                        <!-- <a class="btn btn-sm btn-outline-primary" href="{{ route('servicios.edit', $servicio) }}">Editar</a> -->
                                         @if ($servicio->cobros->isEmpty())
                                             <form action="{{ route('servicios.destroy', $servicio) }}" method="POST"
                                                 onsubmit="return confirm('¿Eliminar el servicio {{ $servicio->service_number }}? Esta acción no se puede deshacer.')">

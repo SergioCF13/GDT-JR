@@ -25,9 +25,15 @@
     <p><strong>Cliente:</strong> {{ $cobro->servicio->cliente->name }}</p>
     <p><strong>Servicio:</strong> {{ $cobro->servicio->service_number }} — {{ $cobro->servicio->service_type }}</p>
     <p><strong>Maquinaria:</strong> {{ $cobro->servicio->maquinaria->name }}</p>
+    <p><strong>Fecha del trabajo:</strong> {{ $cobro->servicio->work_date->format('d/m/Y') }}</p>
+    @if ($cobro->servicio->location)<p><strong>Lugar:</strong> {{ $cobro->servicio->location }}</p>@endif
+    <p><strong>Cantidad:</strong> {{ number_format((float) $cobro->servicio->quantity, 3, ',', '.') }} {{ $cobro->servicio->unit }}</p>
+    <p><strong>Precio por unidad:</strong> Bs {{ number_format((float) $cobro->servicio->unit_price, 2, ',', '.') }}</p>
+    <p><strong>Total del servicio:</strong> Bs {{ number_format((float) $cobro->servicio->total_amount, 2, ',', '.') }}</p>
+    @if ($cobro->servicio->observations)<p><strong>Observaciones del servicio:</strong> {{ $cobro->servicio->observations }}</p>@endif
     <p><strong>Fecha de pago:</strong> {{ $cobro->payment_date->format('d/m/Y') }} &nbsp; <strong>Método:</strong> {{ ucfirst($cobro->payment_method) }}</p>
     @if ($cobro->reference)<p><strong>Referencia:</strong> {{ $cobro->reference }}</p>@endif
-    @if ($cobro->observations)<p><strong>Observaciones:</strong> {{ $cobro->observations }}</p>@endif
+    @if ($cobro->observations)<p><strong>Observaciones del pago:</strong> {{ $cobro->observations }}</p>@endif
     <table>
         <thead><tr><th>Concepto</th><th class="number">Importe (Bs)</th><th>Estado</th></tr></thead>
         <tbody>

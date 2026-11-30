@@ -78,6 +78,43 @@ class CobrosClienteTest extends TestCase
         $this->assertStringContainsString('inline', $previewResponse->headers->get('content-disposition'));
     }
 
+    public function test_service_payment_receipt_displays_all_service_details(): void
+    {
+        $client = Cliente::query()->create(['name' => 'Cliente de prueba']);
+        $machine = Maquinaria::query()->create(['name' => 'Tractor', 'type' => 'Tractor']);
+        $service = $this->createService($client, $machine, 'SRV-00000001', '100.00');
+        $service->update([
+            'location' => 'Parcela norte',
+            'quantity' => '2.500',
+            'unit' => 'hectáreas',
+            'unit_price' => '40.00',
+            'observations' => 'Nivelación del terreno',
+        ]);
+        $payment = $service->cobros()->create([
+            'receipt_number' => 'COB-00000001',
+            'payment_date' => '2026-10-31',
+            'amount' => '50.00',
+            'payment_method' => 'transferencia',
+            'observations' => 'Abono inicial',
+        ]);
+        $payment->load(['servicio.cliente', 'servicio.maquinaria', 'movimiento']);
+
+        $html = view('cobros-clientes.cobro-pdf', [
+            'cobro' => $payment,
+            'empresa' => null,
+            'logoDataUri' => null,
+        ])->render();
+
+        $this->assertStringContainsString('Fecha del trabajo:', $html);
+        $this->assertStringContainsString('31/10/2026', $html);
+        $this->assertStringContainsString('Parcela norte', $html);
+        $this->assertStringContainsString('2,500 hectáreas', $html);
+        $this->assertStringContainsString('Bs 40,00', $html);
+        $this->assertStringContainsString('Bs 100,00', $html);
+        $this->assertStringContainsString('Nivelación del terreno', $html);
+        $this->assertStringContainsString('Abono inicial', $html);
+    }
+
     public function test_grouped_payment_rejects_an_amount_above_a_service_balance_without_partial_records(): void
     {
         $user = User::factory()->create(['role' => User::ROLE_OPERATOR]);

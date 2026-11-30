@@ -128,6 +128,49 @@ class DashboardController extends Controller
             ->where('source_type', PagoCompra::class)
             ->whereBetween('movement_date', [$monthStart, $monthEnd])
             ->sum('amount'), 2);
+        $topPayingClients = DB::table('clientes')
+            ->join('servicios', 'servicios.cliente_id', '=', 'clientes.id')
+            ->join('cobros', 'cobros.servicio_id', '=', 'servicios.id')
+            ->join('movimientos_financieros', function ($join) {
+                $join->on('movimientos_financieros.source_id', '=', 'cobros.id')
+                    ->where('movimientos_financieros.source_type', Cobro::class);
+            })
+            ->whereNull('movimientos_financieros.voided_at')
+            ->select('clientes.id', 'clientes.name')
+            ->selectRaw('SUM(movimientos_financieros.amount) as total_paid')
+            ->groupBy('clientes.id', 'clientes.name')
+            ->orderByDesc('total_paid')
+            ->orderBy('clientes.name')
+            ->limit(5)
+            ->get();
+        $paidByService = DB::table('cobros')
+            ->join('movimientos_financieros', function ($join) {
+                $join->on('movimientos_financieros.source_id', '=', 'cobros.id')
+                    ->where('movimientos_financieros.source_type', Cobro::class);
+            })
+            ->whereNull('movimientos_financieros.voided_at')
+            ->select('cobros.servicio_id')
+            ->selectRaw('SUM(movimientos_financieros.amount) as total_paid')
+            ->groupBy('cobros.servicio_id');
+        $clientsWithDebt = DB::table('servicios')
+            ->join('clientes', 'clientes.id', '=', 'servicios.cliente_id')
+            ->leftJoinSub($paidByService, 'service_payments', function ($join) {
+                $join->on('service_payments.servicio_id', '=', 'servicios.id');
+            })
+            ->select('clientes.id', 'clientes.name')
+            ->selectRaw(
+                'SUM(CASE WHEN servicios.total_amount - COALESCE(service_payments.total_paid, 0) > 0 '
+                .'THEN servicios.total_amount - COALESCE(service_payments.total_paid, 0) ELSE 0 END) as total_due'
+            )
+            ->groupBy('clientes.id', 'clientes.name')
+            ->havingRaw(
+                'SUM(CASE WHEN servicios.total_amount - COALESCE(service_payments.total_paid, 0) > 0 '
+                .'THEN servicios.total_amount - COALESCE(service_payments.total_paid, 0) ELSE 0 END) > 0'
+            )
+            ->orderByDesc('total_due')
+            ->orderBy('clientes.name')
+            ->limit(5)
+            ->get();
 
         return view('dashboard', [
             'incomeThisMonth' => ImporteDecimal::desdeUnidades($incomeCents, 2),
@@ -171,6 +214,8 @@ class DashboardController extends Controller
             'directExpensesAmountThisMonth' => ImporteDecimal::desdeUnidades($directExpensesThisMonthCents, 2),
             'payrollPeriodsThisMonth' => $periodsThisMonth,
             'payrollCashThisMonth' => ImporteDecimal::desdeUnidades($payrollCashThisMonthCents, 2),
+            'topPayingClients' => $topPayingClients,
+            'clientsWithDebt' => $clientsWithDebt,
             'activeMachinery' => Maquinaria::query()->where('status', '!=', 'inactiva')->count(),
             'activeClients' => Cliente::query()->where('is_active', true)->count(),
             'activeWorkers' => Trabajador::query()->where('is_active', true)->count(),
